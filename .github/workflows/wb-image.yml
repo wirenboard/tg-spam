@@ -13,7 +13,7 @@ name: wb-image
 #
 # When upstream publishes a release, the daily run builds it and moves :master to it. A push to
 # master rebuilds the newest release with what was pushed; a push to any other branch, a pull
-# request's included, only checks and builds.
+# request's included, only checks and builds. A push of documentation alone starts nothing.
 #
 # Only linux/amd64 is built: the deployment host is a single x86_64 EC2 instance, and it is too
 # slow to build the image itself within the Portainer proxy timeout.
@@ -21,6 +21,11 @@ name: wb-image
 on:
   push:
     branches: ["**"]
+    # Documentation is not part of the image and no check reads it: a push that changes
+    # nothing else would only rebuild the same release and move its tags to a new digest.
+    paths-ignore:
+      - "**/*.md"
+      - LICENSE
   schedule:
     - cron: "17 4 * * *" # 07:17 Moscow, every day
   workflow_dispatch:

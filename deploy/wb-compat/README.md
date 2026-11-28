@@ -120,7 +120,8 @@ option of the new binary. Tags in `ghcr.io/wirenboard/tg-spam`:
 | `:master`, `:latest` | the newest upstream release |
 
 A push to `master` rebuilds the newest release with what was pushed; a push to another
-branch, a pull request's included, only checks and builds. Actions → **wb-image** → **Run
+branch, a pull request's included, only checks and builds. A push that changes nothing but
+`*.md` files or `LICENSE` starts no run at all. Actions → **wb-image** → **Run
 workflow** builds a given release. The workflow keeps its own schedule alive: GitHub turns
 a schedule off after 60 days without a commit.
 
