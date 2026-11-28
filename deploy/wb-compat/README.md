@@ -18,20 +18,40 @@ Portainer, not in the code.
 
 ## Updating a bot
 
-A bot is updated in Portainer and nowhere else: the stack → **Pull and redeploy**. Both
-stacks pull `ghcr.io/wirenboard/tg-spam:master`, which is always the newest upstream
-release built with our patch, so a redeploy brings the bot to it. Leave Portainer's
-"re-pull image" off - `pull_policy: always` in the compose already pulls.
+Both stacks are pinned: each has an `IMAGE` variable that names one build by its digest,
+e.g. `IMAGE=ghcr.io/wirenboard/tg-spam:v1.29.1@sha256:efc6ff1c...`. A tag can be moved to
+another build, a digest cannot, so a bot changes version only when a person changes that
+line. Docker pulls by the digest; the tag in front of it is there for people to read.
 
-To hold a stack on a release, or to roll it back, set its `IMAGE` variable to that release
-and redeploy, e.g. `IMAGE=ghcr.io/wirenboard/tg-spam:v1.29.1`. Remove the variable to follow
-the newest again. Each version change makes the bot back its database up next to it as
-`tg-spam.db.<version>-<timestamp>` inside the data volume (`MAX_BACKUPS=10`).
+A new upstream release is built within a day: `.github/workflows/wb-image.yml` looks for one
+every morning, builds it and moves `:master` to it. That run never touches the stacks, and
+neither does a push to `master` here.
 
-What changed in a release: [umputun/tg-spam releases](https://github.com/umputun/tg-spam/releases).
-Its image appears in ghcr within a day: `.github/workflows/wb-image.yml` looks for a new
-release every morning, builds it and moves `:master` to it. Nothing here ever touches the
-stacks.
+To move the bots to a release:
+
+1. Read what changed: [umputun/tg-spam releases](https://github.com/umputun/tg-spam/releases).
+2. Check that the `wb-image` run for it is green in Actions, and take the digest of the
+   release's tag from the [package page](https://github.com/wirenboard/tg-spam/pkgs/container/tg-spam)
+   (`sha256:...` next to the tag).
+3. Find the last `loaded samples - spam: N, ham: N` line in the update channel's container
+   log and write the numbers down: the old log is gone once the container is recreated.
+4. In Portainer open the update channel's stack → **Edit stack settings**, set `IMAGE` to
+   `ghcr.io/wirenboard/tg-spam:<release>@sha256:<digest>`, **Save settings**, then
+   **Pull and redeploy**. Portainer's "re-pull image" can stay off: `pull_policy: always`
+   in the compose already pulls.
+5. Check the new container log: the first lines print `tg-spam <release>-...` and the
+   content of the data directory, then `loaded samples` must show the numbers from step 3.
+   There must be no `ERROR` or `Failed` lines. Post a comment in the channel and find the
+   verdict for it in the log (the channel runs with `DEBUG=true`).
+6. Repeat steps 3-5 for the support chat's stack. It runs without `DEBUG`, so ordinary
+   messages are not logged there, only what the bot caught.
+
+To roll back, set `IMAGE` to the previous value and redeploy. Each version change makes
+the bot back its database up next to it as `tg-spam.db.<version>-<timestamp>` inside the
+data volume (`MAX_BACKUPS=10`).
+
+A stack with no `IMAGE` variable pulls `:master`, that is, whatever release was built last
+at the moment of its next redeploy. Do not leave a production stack that way.
 
 ## What the update channel overrides, and why
 
